@@ -30,8 +30,9 @@ Each milestone is **not done** until every box below it is verified against the 
 - [x] OAuth consent mints a token only for an agent user: an administrator clicking Allow is refused, with a reason
       that says to approve as the agent (audit condition b, [0002](decisions/0002-template-not-fork.md)); a person's
       token that got through some other way runs nothing.
-- [ ] The abilities plugin ships only on 0002's conditions a–f, each checked. b–f built and checked; **a** (not before
-      2026-12-02, re-checked for a 2.17.x security release then) keeps it out of the image until that date.
+- [x] The abilities plugin ships only on 0002's conditions a–f, each checked. b–f built and checked 2026-11-23; a
+      checked 2026-12-02 (no release after 2.17.1, pins unchanged), and the image carries it from then, with CI checking
+      a fresh install's OAuth door and defaults.
 - [x] Every guard check still passes with the abilities plugin active (`tests/run.sh` runs them both ways).
 - [x] A Propose agent's publish attempt over MCP is refused with a reason naming the level.
 

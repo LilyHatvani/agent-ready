@@ -5,27 +5,37 @@
 # What's in it (docs/decisions/0002-template-not-fork.md):
 #   - the official WordPress image, pinned;
 #   - the official MCP Adapter plugin, pinned by version and checksum;
+#   - Enable Abilities for MCP, the abilities and the OAuth door, at the audited commit with its vendor's commits checked;
 #   - Agent Ready (this repository's plugin): agent users, levels, the guard;
-#   - a must-use loader that keeps both on, whatever the database says.
+#   - a must-use loader that keeps all three on, whatever the database says.
 # Core, plugins and themes come from the image on every start; only uploads live on the volume
 # (docs/decisions/0004-what-lives-on-the-volume.md).
 
-FROM wordpress:7.1.5-php8.4-apache
+# The plugins are PHP, the same on every platform, so they're fetched once on the build machine's own platform (no emulated
+# step in a multi-arch release), then copied into the WordPress image.
+FROM --platform=$BUILDPLATFORM composer:2.8.12 AS plugins
 
 # The MCP Adapter's release zip (it carries its Composer dependencies). Bump the version and the checksum together.
 ARG MCP_ADAPTER_VERSION=0.7.2
 ARG MCP_ADAPTER_SHA256=baab734f26bd347a87947d141bb0728a8594ab7f17af03d2ae2e95e31d828b5b
 RUN set -eux; \
-    apt-get update; \
-    apt-get install -y --no-install-recommends unzip; \
     curl -fsSL -o /tmp/mcp-adapter.zip \
       "https://github.com/WordPress/mcp-adapter/releases/download/v${MCP_ADAPTER_VERSION}/mcp-adapter.zip"; \
     echo "${MCP_ADAPTER_SHA256}  /tmp/mcp-adapter.zip" | sha256sum -c -; \
-    unzip -q /tmp/mcp-adapter.zip -d /usr/src/wordpress/wp-content/plugins/; \
-    rm /tmp/mcp-adapter.zip; \
-    apt-get purge -y unzip; \
-    rm -rf /var/lib/apt/lists/*
+    mkdir -p /build; \
+    unzip -q /tmp/mcp-adapter.zip -d /build/; \
+    test -f /build/mcp-adapter/mcp-adapter.php
 
+# Enable Abilities for MCP, fetched by the same script the tests use: its git commit, then its vendor from its own
+# composer.lock, every commit checked against the audit (docs/decisions/0002-template-not-fork.md). Move a pin only after
+# re-auditing the diff, in tests/fetch-abilities.sh.
+COPY tests/fetch-abilities.sh /usr/local/bin/fetch-abilities.sh
+RUN fetch-abilities.sh /build
+
+FROM wordpress:7.1.5-php8.4-apache
+
+COPY --from=plugins /build/mcp-adapter /usr/src/wordpress/wp-content/plugins/mcp-adapter
+COPY --from=plugins /build/enable-abilities-for-mcp /usr/src/wordpress/wp-content/plugins/enable-abilities-for-mcp
 COPY plugin/agent-ready /usr/src/wordpress/wp-content/plugins/agent-ready
 COPY docker/agent-ready-loader.php /usr/src/wordpress/wp-content/mu-plugins/agent-ready-loader.php
 RUN chown -R www-data:www-data /usr/src/wordpress/wp-content

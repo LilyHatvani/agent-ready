@@ -16,9 +16,9 @@ and `linux/arm64`: the pinned WordPress image, the MCP Adapter by checksum, Agen
 After a push, a second job runs the pushed image with only its database, finishes WordPress's install and checks the
 MCP route answers.
 
-**Not before 2026-12-02:** the image doesn't carry Enable Abilities for MCP (the post abilities and claude.ai's OAuth)
-until audit condition (a) holds ([decisions/0002](../decisions/0002-template-not-fork.md)). A release before then is
-the guard and the adapter only, which serves Claude Code and desktop clients (application passwords).
+Since 2026-12-02 the image carries Enable Abilities for MCP (the post abilities and claude.ai's OAuth), at the audited
+commit ([decisions/0002](../decisions/0002-template-not-fork.md)). `v0.1.0`, published before then, is the guard and the
+adapter only, which serves Claude Code and desktop clients (application passwords); the next release has both.
 
 ## The first release (the owner's)
 

@@ -4,6 +4,10 @@ For the site owner. The how behind it: [decisions/0003-sign-in.md](decisions/000
 
 ## claude.ai (and other web clients)
 
+The Agent Ready image has the OAuth server built in. On a WordPress you run yourself, install Enable Abilities for MCP
+and turn on its OAuth sign-in, and use any permalink structure but Plain (Settings → Permalinks): the OAuth addresses are
+rewrite rules. Until both hold, **Approve a connection as** is disabled and says which one is missing.
+
 1. **Users → Agents**: create the agent (it starts at Propose) and choose its level.
 2. Next to it, choose **Approve a connection as …**. This browser is now signed in as the agent for 15 minutes, only
    for approving; your own account is signed out here. The page shows the address to connect.

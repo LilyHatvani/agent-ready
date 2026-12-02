@@ -49,6 +49,31 @@ jobs:
             --data-urlencode 'admin_password=ci-only-password-1' --data-urlencode 'admin_password2=ci-only-password-1' \
             --data-urlencode 'pw_weak=1' --data-urlencode 'admin_email=owner@example.invalid'
           curl -fsS 'localhost:8080/?rest_route=/' | grep -q '"mcp"' || { docker compose logs wordpress; exit 1; }
+      - name: the image's OAuth door is on, with Agent Ready's defaults (Enable Abilities loaded, never activated)
+        run: |
+          fail() { echo "$1"; docker compose logs wordpress | tail -30; exit 1; }
+          curl -fsS 'localhost:8080/?rest_route=/' | grep -q 'mcp-oauth-server' || fail "no OAuth MCP server route"
+          # Discovery is a rewrite rule: the loader gave the fresh install pretty permalinks.
+          curl -fsS localhost:8080/.well-known/oauth-authorization-server | grep -q '"authorization_endpoint"' || fail "no OAuth discovery"
+          curl -fsS localhost:8080/.well-known/oauth-protected-resource | grep -q '"authorization_servers"' || fail "no resource metadata"
+          # An unsigned MCP call is refused and pointed at the sign-in, never served.
+          headers="$(curl -sS -o /dev/null -D - -X POST localhost:8080/wp-json/mcp/mcp-oauth-server \
+            -H 'content-type: application/json' -d '{"jsonrpc":"2.0","id":1,"method":"initialize"}')"
+          grep -q '^HTTP/[0-9.]* 401' <<<"$headers" && grep -qi '^www-authenticate: Bearer.*resource_metadata' <<<"$headers" \
+            || fail "an unsigned MCP call wasn't refused: $headers"
+          # What a fresh site starts with: OAuth on, the bearer key never, upload links instead of image-from-URL.
+          docker compose exec -T wordpress php -r '
+            define( "WP_USE_THEMES", false ); require "/var/www/html/wp-load.php";
+            $want = array(
+              "the OAuth server is available" => \AgentReady\Connect\oauth_available(),
+              "the bearer key is off" => ! get_option( "ewpa_bearer_enabled" ),
+              "upload links are on" => ewpa_is_ability_enabled( "ewpa/create-upload-link" ) && ewpa_is_ability_enabled( "ewpa/get-upload-status" ),
+              "image-from-URL is off" => ! ewpa_is_ability_enabled( "ewpa/upload-image" ),
+              "its activity table exists" => (bool) $GLOBALS["wpdb"]->get_var( "SHOW TABLES LIKE \"{$GLOBALS["wpdb"]->prefix}ewpa_activity_log\"" ),
+            );
+            foreach ( $want as $what => $ok ) { echo ( $ok ? "ok   " : "FAIL " ), $what, "\n"; }
+            exit( in_array( false, $want, true ) ? 1 : 0 );
+          ' || fail "fresh-site state"
       - name: a sign-in survives a redeploy (salts kept in the database, not made anew per container)
         run: |
           curl -fsS -o /dev/null -c jar -b 'wordpress_test_cookie=WP%20Cookie%20check' localhost:8080/wp-login.php \

@@ -192,6 +192,12 @@ $check( 'approving as an Off agent is disabled with a reason', ( static function
 	Agents\set_level( $agent_id, 'propose' );
 	return null !== $why && false !== strpos( $why, 'Off' );
 } )() );
+$check( 'with plain permalinks, approving is disabled and says why', ( static function () use ( $agent_id ): bool {
+	update_option( 'permalink_structure', '' );
+	$why = Connect\approve_as_unavailable( $agent_id );
+	update_option( 'permalink_structure', '/%postname%/' );
+	return null !== $why && false !== strpos( $why, 'permalinks' );
+} )() );
 $check( 'approving as a Propose agent is available', null === Connect\approve_as_unavailable( $agent_id ) );
 
 // No cookies to send from the command line.

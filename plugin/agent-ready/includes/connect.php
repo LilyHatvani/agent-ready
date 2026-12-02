@@ -185,6 +185,10 @@ function approve_as_unavailable( int $agent_id ): ?string {
 	if ( ! oauth_available() ) {
 		return __( 'The OAuth server isn\'t on: activate Enable Abilities for MCP and turn on its OAuth sign-in. Claude Code and other desktop clients can connect with an application password meanwhile.', 'agent-ready' );
 	}
+	// The OAuth addresses (/oauth/authorize, /.well-known/…) are rewrite rules, which plain permalinks never serve.
+	if ( '' === (string) get_option( 'permalink_structure' ) ) {
+		return __( 'The OAuth addresses need pretty permalinks: choose any structure but Plain in Settings → Permalinks. Claude Code and other desktop clients can connect with an application password meanwhile.', 'agent-ready' );
+	}
 	if ( 'off' === Agents\level_of( $agent_id ) ) {
 		return __( 'This agent is Off: give it a level first.', 'agent-ready' );
 	}
