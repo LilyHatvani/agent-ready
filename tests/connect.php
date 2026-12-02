@@ -185,6 +185,8 @@ $check( 'only once: the owner turning it back on stands', in_array( 'ewpa/upload
 update_option( 'ewpa_enabled_abilities', $first );
 
 // ---- The owner's consent-only sign-in as the agent. ---------------------------------------------------------------
+// The OAuth addresses need pretty permalinks (the image sets them at install); each reason is checked on its own.
+update_option( 'permalink_structure', '/%postname%/' );
 $check( 'approving as an Off agent is disabled with a reason', ( static function () use ( $owner_id, $agent_id ): bool {
 	wp_set_current_user( $owner_id );
 	Agents\set_level( $agent_id, 'off' );
